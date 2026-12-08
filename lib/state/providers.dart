@@ -196,7 +196,10 @@ class DiscoveryController extends AsyncNotifier<DiscoveryState> {
         ),
       );
     } on CatalogException {
-      final latest = state.asData?.value ?? current;
+      final latest = state.asData?.value;
+      if (latest == null || latest.query != current.query) {
+        return;
+      }
       state = AsyncData(
         DiscoveryState(
           query: latest.query,
@@ -215,12 +218,24 @@ final discoveryProvider =
     );
 
 class WatchlistController extends AsyncNotifier<List<Movie>> {
+  Future<void> _queue = Future<void>.value();
+
   @override
   Future<List<Movie>> build() {
     return ref.watch(catalogRepositoryProvider).watchlist();
   }
 
-  Future<String?> toggle(Movie movie) async {
+  /// Runs one mutation at a time. A failure puts only that title back.
+  Future<String?> toggle(Movie movie) {
+    final done = _queue.then((_) => _toggle(movie));
+    _queue = done.then((_) {}, onError: (_, _) {});
+    return done;
+  }
+
+  Future<String?> _toggle(Movie movie) async {
+    if (!ref.mounted) {
+      return null;
+    }
     List<Movie> current;
     try {
       current = state.value ?? await future;
@@ -241,12 +256,27 @@ class WatchlistController extends AsyncNotifier<List<Movie>> {
       }
       return null;
     } on CatalogException catch (error) {
-      state = AsyncData(current);
+      _undo(movie, wasSaved: saved);
       return error.message;
     } catch (_) {
-      state = AsyncData(current);
+      _undo(movie, wasSaved: saved);
       return 'Could not update your watchlist.';
     }
+  }
+
+  void _undo(Movie movie, {required bool wasSaved}) {
+    if (!ref.mounted) {
+      return;
+    }
+    final latest = List<Movie>.of(state.value ?? const <Movie>[]);
+    if (wasSaved) {
+      if (latest.every((item) => item.id != movie.id)) {
+        latest.add(movie);
+      }
+    } else {
+      latest.removeWhere((item) => item.id == movie.id);
+    }
+    state = AsyncData(latest);
   }
 }
 

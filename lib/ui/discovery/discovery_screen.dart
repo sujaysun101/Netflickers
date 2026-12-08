@@ -15,8 +15,14 @@ class DiscoveryScreen extends ConsumerStatefulWidget {
 }
 
 class _DiscoveryScreenState extends ConsumerState<DiscoveryScreen> {
-  final _search = TextEditingController();
+  late final TextEditingController _search;
   Timer? _debounce;
+
+  @override
+  void initState() {
+    super.initState();
+    _search = TextEditingController(text: ref.read(discoveryQueryProvider));
+  }
 
   @override
   void dispose() {
