@@ -1,0 +1,28 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: netflickers
+      POSTGRES_PASSWORD: netflickers_dev
+      POSTGRES_DB: netflickers
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./services/fastapi/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  api:
+    build: ./services/fastapi
+    environment:
+      DATABASE_URL: postgresql://netflickers:netflickers_dev@postgres:5432/netflickers
+      REDIS_URL: redis://redis:6379/0
+      CORS_ORIGIN: http://localhost:3000
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+      - redis
