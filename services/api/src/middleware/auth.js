@@ -1,6 +1,9 @@
 import crypto from 'node:crypto';
 
-const AUTH_SECRET = process.env.AUTH_SECRET || 'netflickers-dev-secret-change-in-prod';
+const AUTH_SECRET = process.env.AUTH_SECRET;
+if (!AUTH_SECRET) {
+  throw new Error('AUTH_SECRET environment variable is required');
+}
 
 function base64UrlEncode(input) {
   return Buffer.from(input).toString('base64url');
