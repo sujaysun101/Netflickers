@@ -17,7 +17,9 @@ from .cache import FeedCache
 from .data import INITIAL_ITEMS
 from .recommender import build_embedding, rank_feed
 
-AUTH_SECRET = os.getenv("AUTH_SECRET", "netflickers-dev-secret-change-in-prod")
+AUTH_SECRET = os.environ.get("AUTH_SECRET")
+if not AUTH_SECRET:
+    raise RuntimeError("AUTH_SECRET environment variable is required")
 cache = FeedCache()
 
 # In-memory primary store (backed by PostgreSQL + pgvector when DATABASE_URL is configured)
