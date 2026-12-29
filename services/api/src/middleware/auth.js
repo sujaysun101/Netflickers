@@ -42,8 +42,13 @@ export function verifyToken(token) {
   }
 
   try {
+    const parsedHeader = JSON.parse(base64UrlDecode(header));
+    if (!parsedHeader || parsedHeader.alg !== 'HS256') {
+      return null;
+    }
     const parsed = JSON.parse(base64UrlDecode(body));
-    if (parsed.exp && parsed.exp < Math.floor(Date.now() / 1000)) {
+    const now = Math.floor(Date.now() / 1000);
+    if (!parsed || typeof parsed.exp !== 'number' || parsed.exp <= now) {
       return null;
     }
     return parsed;
