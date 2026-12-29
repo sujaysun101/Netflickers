@@ -21,7 +21,7 @@ const store = {
 
 app.use(helmet());
 app.use(cors({ origin: process.env.CORS_ORIGIN || '*' }));
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
 app.use(morgan('dev'));
 app.use(rateLimit({ windowMs: 60_000, max: 240 }));
 app.use(optionalAuth);
@@ -217,11 +217,15 @@ app.post('/api/items/:id/comments', (req, res) => {
   if (!text || !String(text).trim()) {
     return res.status(400).json({ error: 'Comment text is required' });
   }
+  const cleanText = String(text).trim();
+  if (cleanText.length > 2000) {
+    return res.status(400).json({ error: 'Comment must be 2000 characters or fewer' });
+  }
 
   const comment = {
     id: `cm-${Date.now()}`,
-    author: req.user?.name || String(author || 'Guest').trim(),
-    text: String(text).trim(),
+    author: req.user?.name || String(author || 'Guest').trim().slice(0, 80),
+    text: cleanText,
     createdAt: new Date().toISOString(),
   };
 
