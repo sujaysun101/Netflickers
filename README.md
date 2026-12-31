@@ -24,3 +24,5 @@ Run curation unit tests:
 ```bash
 python3 -B -m unittest discover -s tests
 ```
+
+Included helpers: `tools/catalog.py`, `tools/rating_filter.py`, `tools/watch_tonight.py`, and `tools/watchlist_export.py` (formula-safe CSV and JSON watchlist exports).
